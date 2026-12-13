@@ -69,74 +69,143 @@
 
 
 <AudioPlayer>:
+<<<<<<< HEAD
     GridLayout:
         cols: 1
         rows: 3
         spacing: 0
         padding: 0
+=======
+    orientation: 'vertical'
+    spacing: 0
+    padding: 0
+>>>>>>> e21bd56 (keep tracklist above play controls)
 
-        canvas.before:
-            Color:
-                rgba: 0.25, 0.25, 0.25, 1
-            Rectangle:
-                pos: self.pos
-                size: self.size
+    canvas.before:
+        Color:
+            rgba: 0.25, 0.25, 0.25, 1
+        Rectangle:
+            pos: self.pos
+            size: self.size
 
-        
-        
-        BoxLayout:
-            orientation: 'horizontal'
+
+
+    BoxLayout:
+        orientation: 'horizontal'
+        size_hint_y: None
+        height: BTN_HEIGHT + 8
+        spacing: dp(8)
+        padding: dp(8), dp(4)   # left/right, top/bottom
+
+        Button:
+            text: "Open"
+            on_release: root.get_media()
+
+        Button:
+            text: "^"
+            on_release: root.move_track_up(self)
+
+        Button:
+            text: "v"
+            on_release: root.move_track_down(self)
+
+        Button:
+            text: "X"
+            background_normal: ''
+            background_color: 1, 0, 0, 1
+            on_release: app.root.remove_media(self)
+
+    BoxLayout:
+        index: 0
+        text: ''
+        bg_color: 0.25, 0.25, 0.25, 1
+        checked: False
+        orientation: 'horizontal'
+        size_hint_y: None
+        height: 28
+        spacing: 8
+
+        Label:
+            id: title_header
+            text: 'Title'
+            bold: True
+            size_hint_x: 0.76
+            padding: 10
+            valign: 'middle'
+            text_size: self.size
+
+        Label:
+            id: duration_header
+            text: 'Duration'
+            bold: True
+            size_hint_x: 0.12
+            padding: 10
+            valign: 'middle'
+            text_size: self.size
+
+        Label:
+            id: repeat_header
+            text: 'Repeat'
+            bold: True
+            size_hint_x: 0.12
+            padding: 10
+            valign: 'middle'
+            text_size: self.size
+
+
+
+    RecycleView:
+        id: tracklist
+        viewclass: 'TrackRow'
+        size_hint_y: 1   # fill the space between header and play bar
+        RecycleBoxLayout:
+            orientation: 'vertical'
+            default_size: None, 28
+            default_size_hint: 1, None
             size_hint_y: None
-            height: BTN_HEIGHT + 8
-            spacing: dp(8)
-            padding: dp(8), dp(4)   # left/right, top/bottom
+            height: self.minimum_height
 
-            Button:
-                text: "Open"
-                on_release: root.get_media()
+            canvas.before:
+                Color:
+                    rgba: 0.25, 0.25, 0.25, 1
+                Rectangle:
+                    pos: self.pos
+                    size: self.size
 
-            Button:
-                text: "^"
-                on_release: root.move_track_up(self)
+    # Gap above the play bar: with the bar's own dp(4) padding this
+    # leaves dp(8) between list and buttons, same as the button spacing
+    Widget:
+        size_hint_y: None
+        height: dp(4)
 
-            Button:
-                text: "v"
-                on_release: root.move_track_down(self)
+    BoxLayout:
+        orientation: 'horizontal'
+        size_hint_y: None
+        height: BTN_HEIGHT + 8
+        spacing: dp(8)
+        padding: dp(8), dp(4)   # left/right, top/bottom
 
-            Button:
-                text: "X"
-                background_normal: ''
-                background_color: 1, 0, 0, 1
-                on_release: app.root.remove_media(self)
+        Button:
+            text: ">"
+            background_color: 0, 0, 0, 1
+            on_release: root.play_audio(self)
 
-        BoxLayout:
-            index: 0
-            text: ''
-            bg_color: 0.25, 0.25, 0.25, 1
-            checked: False
-            orientation: 'horizontal'
-            size_hint_y: None
-            height: 28
-            spacing: 8
+        Button:
+            text: "||"
+            background_color: 0, 0, 0, 1
+            on_release: root.pause_audio(self)
 
-            Label:
-                id: title_header
-                text: 'Title'
-                bold: True
-                size_hint_x: 0.76
-                padding: 10
-                valign: 'middle'
-                text_size: self.size
+        Button:
+            text: "<<|"
+            background_color: 0, 0, 0, 1
+            on_release: root.previous_track(self)
 
-            Label:
-                id: duration_header
-                text: 'Duration'
-                bold: True
-                size_hint_x: 0.12
-                padding: 10
-                valign: 'middle'
-                text_size: self.size
+        Button:
+            text: "[ ]"
+            background_color: 0, 0, 0, 1
+            on_release: root.stop_audio(self)
 
+<<<<<<< HEAD
             Label:
                 id: repeat_header
                 text: 'Repeat'
@@ -198,6 +267,12 @@
                 text: "|>>"
                 background_color: 0, 0, 0, 1
                 on_press: root.next_track(self)
+=======
+        Button:
+            text: "|>>"
+            background_color: 0, 0, 0, 1
+            on_press: root.next_track(self)
+>>>>>>> e21bd56 (keep tracklist above play controls)
 
 <TrackItem@Label>:
     size_hint_y: None
