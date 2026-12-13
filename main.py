@@ -5,6 +5,7 @@ import traceback
 import vlc
 from kivy.app import App
 from kivy.clock import Clock
+from kivy.core.text import LabelBase
 from kivy.core.window import Window
 from kivy.lang import Builder
 from kivy.uix.boxlayout import BoxLayout
@@ -336,6 +337,12 @@ class AudioPlayer(BoxLayout):
 class RPGSoundtrackApp(App):
     def build(self):
         self.title = 'RPG Soundtrack'
+        # Register regular + bold files under one name so `bold: True` works
+        LabelBase.register(
+            name='NotoSans',
+            fn_regular=str(APP_DIR / 'NotoSans-Medium.ttf'),
+            fn_bold=str(APP_DIR / 'NotoSans-Bold.ttf'),
+        )
         Builder.load_file(str(APP_DIR / 'audio_player.kv'))
         return AudioPlayer()
 
