@@ -1,2 +1,2 @@
 # simultrack-rpg
-A lightweight audio player with a Kivy interface. Enables dual-playing and repeat of specific tracks
+A lightweight audio player with a Kivy interface. Enables pre-defined repeat of specific tracks.

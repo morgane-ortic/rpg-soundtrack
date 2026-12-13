@@ -94,8 +94,11 @@ class AudioPlayer(BoxLayout):
         if self.current_index >= len(self.playlist):
             self.current_index = max(0, len(self.playlist) - 1)
 
+        # Keep playing_index pointing at the track that is actually playing
         if removed_index == self.playing_index:
             self.stop_audio(None)
+        elif self.playing_index is not None and removed_index < self.playing_index:
+            self.playing_index -= 1
         self.show_tracklist()
         self.update_track_highlight()
 
@@ -111,6 +114,7 @@ class AudioPlayer(BoxLayout):
             self.playlist[i - 1],
             self.playlist[i]
         )
+        self._follow_swap(i, i - 1)
 
         self.current_index -= 1
 
@@ -129,6 +133,7 @@ class AudioPlayer(BoxLayout):
             self.playlist[i + 1],
             self.playlist[i]
         )
+        self._follow_swap(i, i + 1)
 
         self.current_index += 1
 
@@ -136,29 +141,40 @@ class AudioPlayer(BoxLayout):
         self.update_track_highlight()
 
 
-    def play_audio(self, instance=None, index=None):
+    def _follow_swap(self, a, b):
+        '''Keep playing_index on the same track when tracks a and b swap places'''
+        if self.playing_index == a:
+            self.playing_index = b
+        elif self.playing_index == b:
+            self.playing_index = a
+
+    def play_audio(self, instance=None, index=None, select=True):
+        '''Play the track at index (default: the selected track).
+        select=False plays it without moving the selection.'''
         count = len(self.playlist)
         
         if count == 0:
             return
 
-        if index is not None:
-            self.current_index = index
+        target = self.current_index if index is None else index
+        target = max(0, min(target, count - 1))
 
-        self.current_index = max(0, min(self.current_index, count - 1))
-        self.update_track_highlight()
-        # Check if track is paused
-        if getattr(self, 'paused', False) and index is None:
+        if select:
+            self.current_index = target
+
+        # Resume only if the paused track is the one we're asked to play
+        if self.paused and index is None and target == self.playing_index:
             # If yes keep playing at same point
             self.player.play()
         else:
-            # if not (for instance stopped) play at index from track start
-            track = self.playlist[self.current_index]
+            # Otherwise play the target track from the start
+            track = self.playlist[target]
             media = vlc.Media(track['file_path'])
             self.player.set_media(media)
             self.player.play()
-        self.playing_index = self.current_index # define which track is playing (the one selected right now)
+        self.playing_index = target
         self.paused = False
+        self.update_track_highlight()
         Clock.schedule_interval(self.check_playback, 1)  # Check every second
     
     def check_playback(self, dt):
@@ -180,24 +196,26 @@ class AudioPlayer(BoxLayout):
         count = len(self.playlist)
         if count == 0:
             return
+        # Step from the playing track if there is one, else from the selection
+        base = self.playing_index if self.playing_index is not None else self.current_index
         # If last track in playlist, don't go to next
-        if self.current_index >= count - 1:
+        if base >= count - 1:
             return
 
-        self.current_index += 1
-        self.play_audio()
+        self.play_audio(index=base + 1)
 
     def previous_track(self, instance):
         '''Go back to the previous track'''
         count = len(self.playlist)
         if count == 0:
             return
-        # If first track in playlist, don't go to previous                
-        if self.current_index <= 0:
+        # Step from the playing track if there is one, else from the selection
+        base = self.playing_index if self.playing_index is not None else self.current_index
+        # If first track in playlist, don't go to previous
+        if base <= 0:
             return
 
-        self.current_index -= 1
-        self.play_audio()
+        self.play_audio(index=base - 1)
 
     def ensure_pause(self, instance):
         '''Ensure the player is paused only after it's started playing'''
@@ -213,11 +231,15 @@ class AudioPlayer(BoxLayout):
             return
 
         count = len(self.playlist)
-        if count == 0:
+        ended = self.playing_index
+        if count == 0 or ended is None or ended >= count:
             return
 
-        # Check if current track is set on repeat
-        if self.playlist[self.current_index]['repeat']:
+        # Selection follows playback only if it was on the track that just ended
+        follow = self.current_index == ended
+
+        # Check if the track that just ended is set on repeat
+        if self.playlist[ended]['repeat']:
             # prevent duplicate timers and race conditions
             Clock.unschedule(self.check_playback)
             try:
@@ -225,12 +247,10 @@ class AudioPlayer(BoxLayout):
             except Exception:
                 pass
 
-            self.play_audio(index=self.current_index)
+            self.play_audio(index=ended, select=follow)
             return
 
-        self.current_index = (self.current_index + 1) % count
-        self.update_track_highlight()
-        self.play_audio(index=self.current_index)
+        self.play_audio(index=(ended + 1) % count, select=follow)
 
     def show_tracklist(self):
         # refering to RecycleView id in kv file
