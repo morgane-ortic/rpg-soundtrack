@@ -2,6 +2,17 @@
 #:set DFT_FONT "NotoSans"
 #:set DFT_FONT_SIZE 16
 #:set BTN_HEIGHT dp(32)
+#:set ROW_HEIGHT 28
+
+# Colours: window and normal rows / selected row / playing row (when not selected)
+#:set BG_COLOR (0.25, 0.25, 0.25, 1)
+#:set SELECTED_COLOR (0.5, 0.5, 0.5, 1)
+#:set PLAYING_COLOR (0.35, 0.35, 0.35, 1)
+
+# Tracklist column widths (header and rows)
+#:set TITLE_WIDTH 0.76
+#:set DURATION_WIDTH 0.12
+#:set REPEAT_WIDTH 0.12
 
 <Label>:
     font_name: DFT_FONT
@@ -16,24 +27,42 @@
     # at least dp(60) wide, wider when the label needs it (dp(8) padding each side)
     width: max(dp(60), self.texture_size[0] + dp(16))
 
+# Playback control buttons (bottom bar)
+<ControlButton@Button>:
+    background_color: 0, 0, 0, 1
+
+# Button bars (top and bottom)
+<ButtonBar@BoxLayout>:
+    orientation: 'horizontal'
+    size_hint_y: None
+    height: BTN_HEIGHT + 8
+    spacing: dp(8)
+    padding: dp(8), dp(4)   # left/right, top/bottom
+
+# Column header label
+<HeaderLabel@Label>:
+    bold: True
+    padding: 10
+    valign: 'middle'
+    text_size: self.size
+
 # This is a class that is later instantiated. The TrackRow is NOT directly displayed here but LATER inside the RecycleView!
 <TrackRow@BoxLayout>:
     index: 0
     text: ''
     duration: ''
-    bg_color: 0.25, 0.25, 0.25, 1
-    checked: False
+    selected: False
     playing: False
+    checked: False
     orientation: 'horizontal'
     size_hint_y: None
-    height: 28
+    height: ROW_HEIGHT
     spacing: 8
 
-
-    # Highlight current track row
+    # Row background: selected wins over playing
     canvas.before:
         Color:
-            rgba: root.bg_color
+            rgba: SELECTED_COLOR if root.selected else (PLAYING_COLOR if root.playing else BG_COLOR)
         Rectangle:
             pos: self.pos
             size: self.size
@@ -43,8 +72,7 @@
         id: lbl
         text: root.text
         bold: root.playing
-        font_size: DFT_FONT_SIZE
-        size_hint_x: 0.76
+        size_hint_x: TITLE_WIDTH
         padding: 30, 10, 10, 10
         valign: 'middle'
         text_size: self.size
@@ -55,8 +83,7 @@
     Label:
         id: duration
         text: root.duration
-        font_size: DFT_FONT_SIZE
-        size_hint_x: 0.12
+        size_hint_x: DURATION_WIDTH
         padding: 10
         valign: 'middle'
         text_size: self.size
@@ -64,7 +91,7 @@
     # Checkbox column
     CheckBox:
         id: cb
-        size_hint_x: 0.12
+        size_hint_x: REPEAT_WIDTH
         active: root.checked
         on_active: app.root.on_row_checkbox(root.index, self.active)
 
@@ -76,23 +103,15 @@
 
     canvas.before:
         Color:
-            rgba: 0.25, 0.25, 0.25, 1
+            rgba: BG_COLOR
         Rectangle:
             pos: self.pos
             size: self.size
 
-
-
-    BoxLayout:
-        orientation: 'horizontal'
-        size_hint_y: None
-        height: BTN_HEIGHT + 8
-        spacing: dp(8)
-        padding: dp(8), dp(4)   # left/right, top/bottom
-
+    ButtonBar:
         Button:
             text: "Open"
-            on_release: root.get_media()
+            on_release: root.open_dialog()
 
         Button:
             text: "Save Playlist"
@@ -110,46 +129,25 @@
             text: "X"
             background_normal: ''
             background_color: 1, 0, 0, 1
-            on_release: app.root.remove_media(self)
+            on_release: root.remove_media(self)
 
     BoxLayout:
-        index: 0
-        text: ''
-        bg_color: 0.25, 0.25, 0.25, 1
-        checked: False
         orientation: 'horizontal'
         size_hint_y: None
-        height: 28
+        height: ROW_HEIGHT
         spacing: 8
 
-        Label:
-            id: title_header
+        HeaderLabel:
             text: 'Title'
-            bold: True
-            size_hint_x: 0.76
-            padding: 10
-            valign: 'middle'
-            text_size: self.size
+            size_hint_x: TITLE_WIDTH
 
-        Label:
-            id: duration_header
+        HeaderLabel:
             text: 'Duration'
-            bold: True
-            size_hint_x: 0.12
-            padding: 10
-            valign: 'middle'
-            text_size: self.size
+            size_hint_x: DURATION_WIDTH
 
-        Label:
-            id: repeat_header
+        HeaderLabel:
             text: 'Repeat'
-            bold: True
-            size_hint_x: 0.12
-            padding: 10
-            valign: 'middle'
-            text_size: self.size
-
-
+            size_hint_x: REPEAT_WIDTH
 
     RecycleView:
         id: tracklist
@@ -157,14 +155,14 @@
         size_hint_y: 1   # fill the space between header and play bar
         RecycleBoxLayout:
             orientation: 'vertical'
-            default_size: None, 28
+            default_size: None, ROW_HEIGHT
             default_size_hint: 1, None
             size_hint_y: None
             height: self.minimum_height
 
             canvas.before:
                 Color:
-                    rgba: 0.25, 0.25, 0.25, 1
+                    rgba: BG_COLOR
                 Rectangle:
                     pos: self.pos
                     size: self.size
@@ -175,39 +173,23 @@
         size_hint_y: None
         height: dp(4)
 
-    BoxLayout:
-        orientation: 'horizontal'
-        size_hint_y: None
-        height: BTN_HEIGHT + 8
-        spacing: dp(8)
-        padding: dp(8), dp(4)   # left/right, top/bottom
-
-        Button:
+    ButtonBar:
+        ControlButton:
             text: ">"
-            background_color: 0, 0, 0, 1
             on_release: root.play_audio(self)
 
-        Button:
+        ControlButton:
             text: "||"
-            background_color: 0, 0, 0, 1
             on_release: root.pause_audio(self)
 
-        Button:
+        ControlButton:
             text: "<<|"
-            background_color: 0, 0, 0, 1
             on_release: root.previous_track(self)
 
-        Button:
+        ControlButton:
             text: "[ ]"
-            background_color: 0, 0, 0, 1
             on_release: root.stop_audio(self)
 
-        Button:
+        ControlButton:
             text: "|>>"
-            background_color: 0, 0, 0, 1
             on_press: root.next_track(self)
-
-<TrackItem@Label>:
-    size_hint_y: None
-    height: 40
-    text_size: self.size
