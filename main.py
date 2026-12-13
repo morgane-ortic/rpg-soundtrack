@@ -1,3 +1,4 @@
+import json
 import os
 import threading
 import traceback
@@ -16,6 +17,9 @@ APP_DIR = Path(__file__).resolve().parent
 
 # Audio file types accepted by the file dialog and by drag and drop
 AUDIO_EXTS = ('.mp3', '.wav', '.flac', '.ogg', '.m4a', '.aac', '.webm')
+
+PLAYLIST_EXT = '.json'
+PLAYLIST_VERSION = 1   # bump if the playlist file format changes
 
 class AudioPlayer(BoxLayout):
 
@@ -43,54 +47,144 @@ class AudioPlayer(BoxLayout):
         # Set up keyboard listener
         Window.bind(on_key_down=self.on_key_down)
         # Accept files and folders dropped on the window
-        Window.bind(on_drop_file=self.on_file_drop)
+        self._dropped = None   # paths collected during a drag and drop
+        Window.bind(on_drop_begin=self.on_drop_begin,
+                    on_drop_file=self.on_file_drop,
+                    on_drop_end=self.on_drop_end)
 
     def get_media(self):
-        root = Tk()
-        root.withdraw()              # Hide the Tk root window
-        root.attributes('-topmost', True)
-
-        file_paths = filedialog.askopenfilenames(
-            title='Select media files',
-            initialdir = self.last_file_path,
+        '''Open dialog: audio files are added, a playlist replaces the list'''
+        exts = AUDIO_EXTS + (PLAYLIST_EXT,)
+        file_paths = tk_dialog(
+            filedialog.askopenfilenames,
+            title='Open audio files or a playlist',
+            initialdir=self.last_file_path,
             filetypes=[
-                ('Media files', ' '.join('*' + ext for ext in AUDIO_EXTS)),
+                ('Audio files and playlists', ' '.join('*' + ext for ext in exts)),
                 ('All files', '*.*')
             ]
         )
-
-        root.destroy()
         if file_paths:
-            for file_path in file_paths:
-                file_name = os.path.basename(file_path)
-                self.add_media(file_path, file_name)
-            self.last_file_path = os.path.dirname(file_paths[-1])
-            # Update tracklist to see every new media
+            self.open_paths(file_paths)
+
+
+    def open_paths(self, paths):
+        '''Open files and folders, from the Open dialog or drag and drop.
+        Playlists come first: the first one replaces the list, others are appended.
+        Then audio files (and audio inside folders) are appended.
+        Unsupported files are silently ignored.'''
+        playlists = []
+        audio_files = []
+        for path in paths:
+            if path.lower().endswith(PLAYLIST_EXT):
+                playlists.append(path)
+            elif os.path.isdir(path):
+                for folder, subfolders, files in os.walk(path):
+                    subfolders.sort()  # walk subfolders in alphabetical order
+                    audio_files += [os.path.join(folder, f) for f in sorted(files)
+                                    if f.lower().endswith(AUDIO_EXTS)]
+            elif path.lower().endswith(AUDIO_EXTS):
+                audio_files.append(path)
+
+        for i, playlist_path in enumerate(playlists):
+            self.load_playlist_file(playlist_path, replace=(i == 0))
+
+        if audio_files:
+            for audio_file in audio_files:
+                self.add_media(audio_file, os.path.basename(audio_file))
             self.show_tracklist()
 
+        if playlists or audio_files:
+            last = paths[-1]
+            self.last_file_path = last if os.path.isdir(last) else os.path.dirname(last)
+
+
+    ### DRAG AND DROP ###
+    # Items dropped together arrive one by one between drop_begin and drop_end:
+    # collect them, then open them as one batch (like a multi-selection in Open).
+
+    def on_drop_begin(self, window, *args):
+        self._dropped = []
 
     def on_file_drop(self, window, file_path, x, y, *args):
-        '''Add a dropped audio file, or every audio file in a dropped folder.
-        Unsupported files are silently ignored.'''
         path = os.fsdecode(file_path)  # Kivy passes the path as bytes
-
-        if os.path.isdir(path):
-            audio_files = []
-            for folder, subfolders, files in os.walk(path):
-                subfolders.sort()  # walk subfolders in alphabetical order
-                audio_files += [os.path.join(folder, f) for f in sorted(files) if f.lower().endswith(AUDIO_EXTS)]
-            if not audio_files:
-                return
-            self.last_file_path = path
-        elif path.lower().endswith(AUDIO_EXTS):
-            audio_files = [path]
-            self.last_file_path = os.path.dirname(path)
+        if self._dropped is None:  # no drop_begin received: open right away
+            self.open_paths([path])
         else:
+            self._dropped.append(path)
+
+    def on_drop_end(self, window, *args):
+        dropped, self._dropped = self._dropped, None
+        if dropped:
+            self.open_paths(dropped)
+
+
+    ### PLAYLISTS ###
+
+    def save_playlist(self, instance=None):
+        '''Save the tracklist to a JSON playlist, paths relative to the playlist file'''
+        if not self.playlist:
             return
 
-        for audio_file in audio_files:
-            self.add_media(audio_file, os.path.basename(audio_file))
+        playlist_path = tk_dialog(
+            filedialog.asksaveasfilename,
+            title='Save playlist',
+            initialdir=self.last_file_path,
+            defaultextension=PLAYLIST_EXT,
+            filetypes=[('Playlists', '*' + PLAYLIST_EXT)],
+        )
+        if not playlist_path:
+            return
+
+        base = os.path.dirname(playlist_path)
+        tracks = []
+        for track in self.playlist:
+            try:
+                path = os.path.relpath(track['file_path'], base)
+            except ValueError:  # Windows: different drive, keep the absolute path
+                path = track['file_path']
+            tracks.append({'path': path, 'repeat': track['repeat']})
+
+        with open(playlist_path, 'w', encoding='utf-8') as f:
+            json.dump({'version': PLAYLIST_VERSION, 'tracks': tracks}, f, indent=2, ensure_ascii=False)
+        self.last_file_path = base
+
+    def load_playlist_file(self, playlist_path, replace=True):
+        '''Load a JSON playlist: replace the tracklist (or append with replace=False).
+        Missing files are skipped and listed in a short note.'''
+        try:
+            with open(playlist_path, encoding='utf-8') as f:
+                data = json.load(f)
+            tracks = data['tracks']
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            tk_dialog(messagebox.showwarning, title='Load playlist',
+                      message=f'Could not read playlist:\n{playlist_path}\n\n{e}')
+            return
+
+        if replace:
+            self.stop_audio(None)
+            self.playlist = []
+            self.current_index = 0
+
+        base = os.path.dirname(os.path.abspath(playlist_path))
+        missing = []
+        for track in tracks:
+            # Relative paths are relative to the playlist file (absolute ones stay as is)
+            path = os.path.normpath(os.path.join(base, track['path']))
+            if not os.path.isfile(path):
+                missing.append(track['path'])
+                continue
+            self.add_media(path, os.path.basename(path))
+            self.playlist[-1]['repeat'] = bool(track.get('repeat', False))
+
+        self.last_file_path = base
         self.show_tracklist()
+        self.update_track_highlight()
+
+        if missing:
+            shown = '\n'.join(missing[:10]) + ('\n...' if len(missing) > 10 else '')
+            tk_dialog(messagebox.showwarning, title='Load playlist',
+                      message=f'{len(missing)} file(s) not found, skipped:\n\n{shown}')
 
 
     def add_media(self, file_path, file_name):
@@ -377,6 +471,16 @@ class RPGSoundtrackApp(App):
         )
         Builder.load_file(str(APP_DIR / 'audio_player.kv'))
         return AudioPlayer()
+
+def tk_dialog(dialog, **kwargs):
+    '''Run a Tk dialog (file picker, message box) without showing a Tk window'''
+    root = Tk()
+    root.withdraw()
+    root.attributes('-topmost', True)
+    try:
+        return dialog(parent=root, **kwargs)
+    finally:
+        root.destroy()
 
 def show_error(error_text):
     root = Tk()

@@ -13,7 +13,8 @@
     size_hint_x: None
     size_hint_y: None
     height: BTN_HEIGHT
-    width: dp(60)
+    # at least dp(60) wide, wider when the label needs it (dp(8) padding each side)
+    width: max(dp(60), self.texture_size[0] + dp(16))
 
 # This is a class that is later instantiated. The TrackRow is NOT directly displayed here but LATER inside the RecycleView!
 <TrackRow@BoxLayout>:
@@ -92,6 +93,10 @@
         Button:
             text: "Open"
             on_release: root.get_media()
+
+        Button:
+            text: "Save Playlist"
+            on_release: root.save_playlist(self)
 
         Button:
             text: "^"
