@@ -14,6 +14,9 @@ from utils import format_duration
 
 APP_DIR = Path(__file__).resolve().parent
 
+# Audio file types accepted by the file dialog and by drag and drop
+AUDIO_EXTS = ('.mp3', '.wav', '.flac', '.ogg', '.m4a', '.aac', '.webm')
+
 class AudioPlayer(BoxLayout):
 
     def __init__(self, **kwargs):
@@ -39,6 +42,8 @@ class AudioPlayer(BoxLayout):
 
         # Set up keyboard listener
         Window.bind(on_key_down=self.on_key_down)
+        # Accept files and folders dropped on the window
+        Window.bind(on_drop_file=self.on_file_drop)
 
     def get_media(self):
         root = Tk()
@@ -49,7 +54,7 @@ class AudioPlayer(BoxLayout):
             title='Select media files',
             initialdir = self.last_file_path,
             filetypes=[
-                ('Media files', '*.mp3 *.wav *.flac *.ogg *.m4a *.aac *.webm'),
+                ('Media files', ' '.join('*' + ext for ext in AUDIO_EXTS)),
                 ('All files', '*.*')
             ]
         )
@@ -62,6 +67,30 @@ class AudioPlayer(BoxLayout):
             self.last_file_path = os.path.dirname(file_paths[-1])
             # Update tracklist to see every new media
             self.show_tracklist()
+
+
+    def on_file_drop(self, window, file_path, x, y, *args):
+        '''Add a dropped audio file, or every audio file in a dropped folder.
+        Unsupported files are silently ignored.'''
+        path = os.fsdecode(file_path)  # Kivy passes the path as bytes
+
+        if os.path.isdir(path):
+            audio_files = []
+            for folder, subfolders, files in os.walk(path):
+                subfolders.sort()  # walk subfolders in alphabetical order
+                audio_files += [os.path.join(folder, f) for f in sorted(files) if f.lower().endswith(AUDIO_EXTS)]
+            if not audio_files:
+                return
+            self.last_file_path = path
+        elif path.lower().endswith(AUDIO_EXTS):
+            audio_files = [path]
+            self.last_file_path = os.path.dirname(path)
+        else:
+            return
+
+        for audio_file in audio_files:
+            self.add_media(audio_file, os.path.basename(audio_file))
+        self.show_tracklist()
 
 
     def add_media(self, file_path, file_name):
