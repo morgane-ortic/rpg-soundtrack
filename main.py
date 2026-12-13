@@ -1,4 +1,3 @@
-from time import sleep
 import os
 import threading
 import traceback
@@ -191,8 +190,10 @@ class AudioPlayer(BoxLayout):
         self.update_track_highlight()
 
     def pause_audio(self, instance):
+        if self.playing_index is None:  # nothing playing, nothing to pause
+            return
         self.paused = True  # Track paused state
-        self.player.pause()
+        self.player.set_pause(1)  # explicit pause (player.pause() would toggle)
 
     def next_track(self, instance):
         '''Skip to the next track'''
@@ -302,12 +303,14 @@ class AudioPlayer(BoxLayout):
     def on_key_down(self, window, key, *args):
 
         if key == 32:
+            # Toggle pause, only if a track is playing or paused
+            if self.playing_index is None:
+                return True
             if self.paused:
-                self.player.play()
+                self.player.set_pause(0)
                 self.paused = False
             else:
-                self.player.pause()
-                self.paused = True
+                self.pause_audio(None)
             return True
 
         elif key == 115:
