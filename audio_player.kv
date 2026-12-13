@@ -22,6 +22,7 @@
     duration: ''
     bg_color: 0.25, 0.25, 0.25, 1
     checked: False
+    playing: False
     orientation: 'horizontal'
     size_hint_y: None
     height: 28
@@ -40,6 +41,7 @@
     Label:
         id: lbl
         text: root.text
+        bold: root.playing
         font_size: DFT_FONT_SIZE
         size_hint_x: 0.76
         padding: 30, 10, 10, 10

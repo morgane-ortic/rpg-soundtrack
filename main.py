@@ -19,8 +19,9 @@ class AudioPlayer(BoxLayout):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
-        self.default = (0.25, 0.25, 0.25, 1)
-        self.highlight = (0.5, 0.5, 0.5, 1)
+        self.default = (0.25, 0.25, 0.25, 1)     # normal row
+        self.highlight = (0.5, 0.5, 0.5, 1)      # selected row
+        self.playing_color = (0.35, 0.35, 0.35, 1)  # playing row (when not selected)
         
         #Empty list to fill and display track list on Kivy GUI
         self.playlist = []
@@ -186,6 +187,7 @@ class AudioPlayer(BoxLayout):
         self.player.stop()
         self.playing_index = None
         Clock.unschedule(self.check_playback)  # Ensure the scheduled check stops
+        self.update_track_highlight()
 
     def pause_audio(self, instance):
         self.paused = True  # Track paused state
@@ -260,16 +262,26 @@ class AudioPlayer(BoxLayout):
             {
                 'text': item['file_name'],
                 'duration': format_duration(item['duration']),
-                'bg_color': self.highlight if i == self.current_index else self.default,
                 'index': i,
-                'checked': item['repeat']
+                **self._row_state(i),
             } for i, item in enumerate(self.playlist) ]
+
+    def _row_state(self, i):
+        '''Display state of row i: selection wins the background, playing is bold'''
+        playing = i == self.playing_index
+        if i == self.current_index:
+            bg = self.highlight
+        elif playing:
+            bg = self.playing_color
+        else:
+            bg = self.default
+        return {'bg_color': bg, 'playing': playing, 'checked': self.playlist[i]['repeat']}
 
     def update_track_highlight(self):
         rv = self.ids.tracklist
-        for i, item in enumerate(rv.data):
-            item['bg_color'] = self.highlight if i == self.current_index else self.default
-            item['checked'] = self.playlist[i]['repeat']
+        # rv.data can briefly be out of sync with the playlist (e.g. mid-removal)
+        for i, item in enumerate(rv.data[:len(self.playlist)]):
+            item.update(self._row_state(i))
         rv.refresh_from_data()
 
     def on_row_checkbox(self, index, active):
