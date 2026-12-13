@@ -48,7 +48,7 @@ class AudioPlayer(BoxLayout):
             title='Select media files',
             initialdir = self.last_file_path,
             filetypes=[
-                ('Media files', '*.mp3 *.wav *.flac *.ogg *.m4a *.aac *.mp4 *.mkv *.avi *webm'),
+                ('Media files', '*.mp3 *.wav *.flac *.ogg *.m4a *.aac *.webm'),
                 ('All files', '*.*')
             ]
         )
@@ -56,14 +56,14 @@ class AudioPlayer(BoxLayout):
         root.destroy()
         if file_paths:
             for file_path in file_paths:
-                filename = os.path.basename(file_path)
-                self.add_media(file_path, os.path.basename(file_path))
+                file_name = os.path.basename(file_path)
+                self.add_media(file_path, file_name)
             self.last_file_path = os.path.dirname(file_paths[-1])
             # Update tracklist to see every new media
             self.show_tracklist()
 
 
-    def add_media(self, file_path, filename):
+    def add_media(self, file_path, file_name):
         '''Adds a media file to the list'''
         # Create vlc Media from file
         media = vlc.Media(file_path)
@@ -73,7 +73,7 @@ class AudioPlayer(BoxLayout):
         duration = media.get_duration()
         track = {
             'file_path': file_path,
-            'filename': filename,
+            'file_name': file_name,
             'duration': duration,
             'repeat': False
         }
@@ -238,7 +238,7 @@ class AudioPlayer(BoxLayout):
         # Assigning track names from tracklist to recycleview
         rv.data = [
             {
-                'text': item['filename'],
+                'text': item['file_name'],
                 'duration': format_duration(item['duration']),
                 'bg_color': self.highlight if i == self.current_index else self.default,
                 'index': i,
