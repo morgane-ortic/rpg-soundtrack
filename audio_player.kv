@@ -69,17 +69,9 @@
 
 
 <AudioPlayer>:
-<<<<<<< HEAD
-    GridLayout:
-        cols: 1
-        rows: 3
-        spacing: 0
-        padding: 0
-=======
     orientation: 'vertical'
     spacing: 0
     padding: 0
->>>>>>> e21bd56 (keep tracklist above play controls)
 
     canvas.before:
         Color:
@@ -205,74 +197,10 @@
             background_color: 0, 0, 0, 1
             on_release: root.stop_audio(self)
 
-<<<<<<< HEAD
-            Label:
-                id: repeat_header
-                text: 'Repeat'
-                bold: True
-                size_hint_x: 0.12
-                padding: 10
-                valign: 'middle'
-                text_size: self.size
-
-
-
-        RecycleView:
-            id: tracklist
-            viewclass: 'TrackRow'
-            size_hint_y: 
-            height: 200  # or use self.minimum_height if dynamic
-            RecycleBoxLayout:
-                orientation: 'vertical'
-                default_size: None, 28
-                default_size_hint: 1, None
-                size_hint_y: None
-                height: self.minimum_height
-
-                canvas.before:
-                    Color:
-                        rgba: 0.25, 0.25, 0.25, 1
-                    Rectangle:
-                        pos: self.pos
-                        size: self.size
-        
-        BoxLayout:
-            orientation: 'horizontal'
-            size_hint_y: None
-            height: BTN_HEIGHT + 8
-            spacing: dp(8)
-            padding: dp(8), dp(4)   # left/right, top/bottom
-
-            Button:
-                text: ">"
-                background_color: 0, 0, 0, 1
-                on_release: root.play_audio(self)
-
-            Button:
-                text: "||"
-                background_color: 0, 0, 0, 1
-                on_release: root.pause_audio(self)
-
-            Button:
-                text: "<<|"
-                background_color: 0, 0, 0, 1
-                on_release: root.previous_track(self)
-
-            Button:
-                text: "[ ]"
-                background_color: 0, 0, 0, 1
-                on_release: root.stop_audio(self)
-
-            Button:
-                text: "|>>"
-                background_color: 0, 0, 0, 1
-                on_press: root.next_track(self)
-=======
         Button:
             text: "|>>"
             background_color: 0, 0, 0, 1
             on_press: root.next_track(self)
->>>>>>> e21bd56 (keep tracklist above play controls)
 
 <TrackItem@Label>:
     size_hint_y: None
