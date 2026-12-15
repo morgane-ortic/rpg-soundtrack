@@ -1,0 +1,5 @@
+audio_player.kv                usr/lib/python3/dist-packages
+NotoSans-Medium.ttf            usr/lib/python3/dist-packages
+NotoSans-Bold.ttf              usr/lib/python3/dist-packages
+rpg-soundtrack.png             usr/share/icons/hicolor/512x512/apps
+debian/rpg-soundtrack.desktop  usr/share/applications

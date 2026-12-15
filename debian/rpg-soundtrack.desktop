@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=RPG Soundtrack
+Comment=RPG soundtrack player
+Exec=rpg-soundtrack
+Icon=rpg-soundtrack
+Terminal=false
+Type=Application
+Categories=AudioVideo;Audio;Player;

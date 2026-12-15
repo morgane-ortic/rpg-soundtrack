@@ -1,0 +1,13 @@
+Source: rpg-soundtrack
+Section: sound
+Priority: optional
+Maintainer: Morgane Ortic <morgane.ortic@proton.me>
+Build-Depends: debhelper-compat (= 13), dh-python, pybuild-plugin-pyproject, python3-all, python3-setuptools
+Standards-Version: 4.6.2
+Rules-Requires-Root: no
+
+Package: rpg-soundtrack
+Architecture: all
+Depends: ${python3:Depends}, ${misc:Depends}, python3-kivy, python3-vlc, python3-tk
+Description: RPG Soundtrack player
+ A simple audio player for RPG soundtracks.
